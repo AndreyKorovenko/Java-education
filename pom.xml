@@ -23,12 +23,17 @@
             <version>3.44.1.0</version>
         </dependency>
 
-        <!-- Заглушка, чтобы не было предупреждений о логировании -->
+        <!-- Логирование: SLF4J API + Logback -->
         <dependency>
             <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-nop</artifactId>
-            <version>1.7.36</version>
-            <scope>runtime</scope>
+            <artifactId>slf4j-api</artifactId>
+            <version>2.0.17</version>
+        </dependency>
+
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <version>1.5.18</version>
         </dependency>
 
         <!-- 1. Servlet API (для создания сервлетов) -->
@@ -82,7 +87,7 @@
                 <artifactId>tomcat7-maven-plugin</artifactId>
                 <version>2.2</version>
                 <configuration>
-                    <port>8080</port>
+                    <port>8082</port>
                     <path>/</path>
                     <uriEncoding>UTF-8</uriEncoding>
                 </configuration>

@@ -12,6 +12,9 @@ import java.sql.SQLException;
 import java.sql.ResultSet;
 import java.sql.Statement;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class LessonDAOImpl implements LessonDAO {
 // implements - все методы интерфейса нужно реализовать в этом классе
 
@@ -24,6 +27,8 @@ public class LessonDAOImpl implements LessonDAO {
     private static final String SQL_DELETE_BY_ID = "DELETE FROM lessons WHERE id = ?";
     private static final String SQL_FIND_LAST_ID = "SELECT last_insert_rowid()";
     private static final String SQL_DELETE_ALL = "DELETE FROM lessons";
+
+    private static final Logger log = LoggerFactory.getLogger(LessonDAOImpl.class);
 
     //_____________________________ВСПОМОГАТЕЛЬНЫЕ_ФУНКЦИИ___________________________________________________
 
@@ -51,6 +56,7 @@ public class LessonDAOImpl implements LessonDAO {
     //проверка корректности id
     private void validateId(int id) {
         if (id <= 0) {
+            log.warn("Некорректный id: {}", id);
             throw new IllegalArgumentException("Некорректный ID: " + id);
         }
     }
@@ -58,6 +64,7 @@ public class LessonDAOImpl implements LessonDAO {
     //проверка корректности lesson
     private void validateLesson(Lesson lesson) {
         if (lesson == null) {
+            log.warn("Попытка сохранить null вместо урока");
             throw new IllegalArgumentException("Lesson cannot be null");
         }
     }
@@ -76,19 +83,21 @@ public class LessonDAOImpl implements LessonDAO {
             ResultSet rs = pstmt.executeQuery(); // выполнение запроса (результат: урок с id=1)
 
             if (rs.next()) {
+                log.debug("Найден урок с id={}", id);
                 return makeLesson(rs);
-            } else {
-                return null;
             }
+            log.debug("Урок с id={} не найден", id);
 
-        } catch (SQLException err1) {
-            err1.printStackTrace();
+        } catch (SQLException e) {
+            log.error("Ошибка при поиске урока с id={}", id, e);
         }
         return null;
     }
 
     @Override
     public List<Lesson> findAll() {
+        log.debug("Загрузка списка всех уроков");
+
         List<Lesson> lessons = new ArrayList<>();
 
         try (Connection conn = DriverManager.getConnection(this.dbUrl);
@@ -98,8 +107,9 @@ public class LessonDAOImpl implements LessonDAO {
             while (rs.next()) {
                 lessons.add(makeLesson(rs));
             }
-        } catch (SQLException err1) {
-            err1.printStackTrace();
+            log.debug("Загружено уроков: {}", lessons.size());
+        } catch (SQLException e) {
+            log.error("Ошибка при получении списка уроков", e);
         }
         return lessons;
     }
@@ -117,10 +127,16 @@ public class LessonDAOImpl implements LessonDAO {
                 pstmt.setString(2, lesson.getContent());
                 pstmt.setInt(3, lesson.getId());
 
-                pstmt.executeUpdate();
+                int rowsAffected = pstmt.executeUpdate();
+
+                if (rowsAffected > 0) {
+                    log.info("Обновлён урок: id={}, title={}", lesson.getId(), lesson.getTitle());
+                } else {
+                    log.warn("Урок с id={} не обновлён: запись не найдена", lesson.getId());
+                }
 
             } catch (SQLException e) {
-                e.printStackTrace();
+                log.error("Ошибка при обновлении урока с id={}", lesson.getId(), e);
             }
         } else {
             // если нет - создаём
@@ -139,8 +155,10 @@ public class LessonDAOImpl implements LessonDAO {
                     lesson.setId(rs.getInt(1));
                 }
 
+                log.info("Создан новый урок: id={}, title={}", lesson.getId(), lesson.getTitle());
+
             } catch (SQLException e) {
-                e.printStackTrace();
+                log.error("Ошибка при создании урока с title={}", lesson.getTitle(), e);
             }
         }
     }
@@ -156,14 +174,13 @@ public class LessonDAOImpl implements LessonDAO {
             int rowsAffected = pstmt.executeUpdate(); // выполнение запроса (результат: урок с id=1)
 
             if (rowsAffected > 0) {
-                System.out.println("Урок {id: " + id + "} успешно удален");
+                log.info("Урок с id={} успешно удалён", id);
             } else {
-                System.out.println("Урок {id: " + id + "} не найден");
+                log.warn("Урок с id={} не найден: удаление не выполнено", id);
             }
 
-        } catch (SQLException err1) {
-            System.err.println("Ошибка при удалении урока {id: " + id + "}");
-            err1.printStackTrace();
+        } catch (SQLException e) {
+            log.error("Ошибка при удалении урока с id={}", id, e);
         }
     }
 
@@ -175,14 +192,13 @@ public class LessonDAOImpl implements LessonDAO {
             int rowsAffected = pstmt.executeUpdate(); // выполнение запроса (результат: урок с id=1)
 
             if (rowsAffected > 0) {
-                System.out.println("Уроки успешно удалены");
+                log.info("Удалены все уроки. Количество удалённых записей: {}", rowsAffected);
             } else {
-                System.out.println("Не удалось выполнить операцию");
+                log.warn("Таблица lessons уже пуста: удалять нечего");
             }
 
-        } catch (SQLException err1) {
-            System.err.println("Ошибка при удалении уроков");
-            err1.printStackTrace();
+        } catch (SQLException e) {
+            log.error("Ошибка при удалении всех уроков", e);
         }
     }
 
